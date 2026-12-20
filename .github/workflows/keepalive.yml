@@ -12,7 +12,8 @@ jobs:
           URL: ${{ secrets.SUPABASE_URL }}
           KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          URL="$(echo "$URL" | tr -d '[:space:]')"
+          KEY="$(echo "$KEY" | tr -d '[:space:]')"
           for t in "rating_counts?select=*" "comments?select=id&limit=5" "profiles?select=login&limit=5"; do
             curl -fsS "$URL/rest/v1/$t" -H "apikey: $KEY" > /dev/null
           done
-          
