@@ -76,6 +76,7 @@ textarea:focus,input:focus{outline:2px solid var(--vio);outline-offset:1px}
 .tw{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:var(--bg);border:1px solid var(--pink);padding:10px 18px;border-radius:99px;display:none;font-weight:700}
 .fx{position:fixed;z-index:25;pointer-events:none;font-size:24px;animation:up 1s ease-out forwards}
 @keyframes up{to{transform:translate(var(--dx),-140px) rotate(var(--r));opacity:0}}
+.adm{margin-left:6px;font-size:12px;font-weight:800;color:#ffc83d;text-shadow:0 0 8px rgba(255,200,61,.7)}
 footer{margin-top:40px;color:var(--muted);font-size:13px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -134,14 +135,14 @@ function paint(){var tot=0;S.forEach(function(s){var r=cards[s.id],t=stats(s.id)
  r.mine.textContent=!login?"Войди, чтобы поставить оценку":my?"Твоя оценка: "+my+" ★ (можно изменить)":"Выбери звёзды ↑";
  [5,4,3,2,1].forEach(function(n){r[n][0].style.width=(t.n?t.c[n]/t.n*100:0)+"%";r[n][1].textContent=t.c[n]});
  var L=cms.filter(function(c){return c.s===s.id});r.list.replaceChildren.apply(r.list,L.length?L.map(function(c){
-  return h("div",{class:"c"},admin&&h("button",{title:"Удалить",onclick:function(){sb.from("comments").delete().eq("id",c.id).then(load)}},"✕"),h("b",null,c.u||"аноним"),h("small",null,new Date(c.t).toLocaleString("ru")),h("p",null,c.x))}):[h("div",{class:"muted"},"Пока нет комментариев — будь первым!")])});
+  return h("div",{class:"c"},admin&&h("button",{title:"Удалить",onclick:function(){sb.from("comments").delete().eq("id",c.id).then(load)}},"✕"),h("b",null,c.u||"аноним"),c.a&&h("span",{class:"adm"},"👑 админ"),h("small",null,new Date(c.t).toLocaleString("ru")),h("p",null,c.x))}):[h("div",{class:"muted"},"Пока нет комментариев — будь первым!")])});
  $("#tot").textContent="LIVE · "+tot+" голосов";
- $("#me").replaceChildren(login?h("span",{class:"pill"},"👤 "+login,h("button",{class:"btn ghost",style:"padding:4px 10px",onclick:function(){sb.auth.signOut()}},"выйти")):h("button",{class:"btn",onclick:openAuth},"Войти / Регистрация"))}
+ $("#me").replaceChildren(login?h("span",{class:"pill"},"👤 "+login+(admin?" 👑":""),h("button",{class:"btn ghost",style:"padding:4px 10px",onclick:function(){sb.auth.signOut()}},"выйти")):h("button",{class:"btn",onclick:openAuth},"Войти / Регистрация"))}
 async function load(){if(!sb)return;
  var a=await sb.from("rating_counts").select("streamer,stars,n");
  if(!a.error){counts={};a.data.forEach(function(r){(counts[r.streamer]=counts[r.streamer]||[0,0,0,0,0,0])[r.stars]=r.n})}
- var b=await sb.from("comments").select("id,streamer,body,created_at,profiles(login)").order("created_at",{ascending:false}).limit(200);
- if(!b.error)cms=b.data.map(function(c){return{id:c.id,s:c.streamer,x:c.body,t:c.created_at,u:c.profiles&&c.profiles.login}});
+ var b=await sb.from("comments").select("id,streamer,body,created_at,profiles(login,is_admin)").order("created_at",{ascending:false}).limit(200);
+ if(!b.error)cms=b.data.map(function(c){return{id:c.id,s:c.streamer,x:c.body,t:c.created_at,u:c.profiles&&c.profiles.login,a:c.profiles&&c.profiles.is_admin}});
  mine={};if(me){var m=await sb.from("ratings").select("streamer,stars").eq("user_id",me.id);if(!m.error)m.data.forEach(function(r){mine[r.streamer]=r.stars})}
  paint()}
 async function setUser(s){me=s?s.user:null;login=null;admin=false;
