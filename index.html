@@ -90,6 +90,7 @@ a.btn{text-decoration:none;display:inline-block}.sm{padding:7px 12px;font-size:1
 .hu .ph{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--pink);box-shadow:0 0 20px rgba(255,79,176,.6);display:grid;place-items:center;background:var(--vio);font:900 34px Unbounded,sans-serif;color:#fff}
 .hu a{color:var(--cyan);font-weight:700;font-size:13px;text-decoration:none;overflow-wrap:anywhere}
 .nk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;font-weight:800}.nk img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.adm.med{color:var(--cyan);text-shadow:0 0 8px rgba(34,230,255,.7)}.ul{flex-wrap:wrap}
 .lk{cursor:pointer}.lk:hover{text-decoration:underline}
 footer{margin-top:40px;color:var(--muted);font-size:13px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -153,24 +154,24 @@ function paint(){var tot=0;S.forEach(function(s){var r=cards[s.id],t=stats(s.id)
  r.mine.textContent=!login?"Войди, чтобы поставить оценку":my?"Твоя оценка: "+my+" ★ (можно изменить)":"Выбери звёзды ↑";
  [5,4,3,2,1].forEach(function(n){r[n][0].style.width=(t.n?t.c[n]/t.n*100:0)+"%";r[n][1].textContent=t.c[n]});
  var L=cms.filter(function(c){return c.s===s.id});r.list.replaceChildren.apply(r.list,L.length?L.map(function(c){
-  return h("div",{class:"c"},admin&&h("button",{title:"Удалить",onclick:function(){sb.from("comments").delete().eq("id",c.id).then(load)}},"✕"),h("b",{class:"lk",onclick:function(){if(c.i)openProfile(c.i)}},c.u||"аноним"),c.a&&h("span",{class:"adm"},"👑 админ"),h("small",null,new Date(c.t).toLocaleString("ru")),h("p",null,c.x))}):[h("div",{class:"muted"},"Пока нет комментариев — будь первым!")])});
+  return h("div",{class:"c"},admin&&h("button",{title:"Удалить",onclick:function(){sb.from("comments").delete().eq("id",c.id).then(load)}},"✕"),h("b",{class:"lk",onclick:function(){if(c.i)openProfile(c.i)}},c.u||"аноним"),c.a&&h("span",{class:"adm"},"👑 админ"),c.m&&h("span",{class:"adm med"},"🎬 медиа"),h("small",null,new Date(c.t).toLocaleString("ru")),h("p",null,c.x))}):[h("div",{class:"muted"},"Пока нет комментариев — будь первым!")])});
  $("#tot").textContent="LIVE · "+tot+" голосов";drawHome();
- $("#me").replaceChildren(login?h("span",{class:"pill"},h("button",{class:"nk",title:"Мой профиль",onclick:function(){openProfile(me.id)}},myP&&myP.avatar_url?h("img",{src:myP.avatar_url,alt:""}):"👤",login+(admin?" 👑":"")),h("button",{class:"btn ghost",style:"padding:4px 10px",onclick:function(){sb.auth.signOut()}},"выйти")):h("button",{class:"btn",onclick:openAuth},"Войти / Регистрация"))}
+ $("#me").replaceChildren(login?h("span",{class:"pill"},h("button",{class:"nk",title:"Мой профиль",onclick:function(){openProfile(me.id)}},myP&&myP.avatar_url?h("img",{src:myP.avatar_url,alt:""}):"👤",login+badge(myP||{is_admin:admin})),h("button",{class:"btn ghost",style:"padding:4px 10px",onclick:function(){sb.auth.signOut()}},"выйти")):h("button",{class:"btn",onclick:openAuth},"Войти / Регистрация"))}
 async function load(){if(!sb)return;
  var a=await sb.from("rating_counts").select("streamer,stars,n");
  if(!a.error){counts={};a.data.forEach(function(r){(counts[r.streamer]=counts[r.streamer]||[0,0,0,0,0,0])[r.stars]=r.n})}
- var b=await sb.from("comments").select("id,user_id,streamer,body,created_at,profiles(login,nick,is_admin)").order("created_at",{ascending:false}).limit(200);
- if(!b.error)cms=b.data.map(function(c){return{id:c.id,s:c.streamer,x:c.body,t:c.created_at,u:c.profiles&&(c.profiles.nick||c.profiles.login),a:c.profiles&&c.profiles.is_admin,i:c.user_id}});
- var hh=await sb.from("profiles").select("id,login,nick,avatar_url,twitch").eq("show_on_home",true).not("twitch","is",null);if(!hh.error)home=hh.data;
+ var b=await sb.from("comments").select("id,user_id,streamer,body,created_at,profiles(login,nick,is_admin,is_media)").order("created_at",{ascending:false}).limit(200);
+ if(!b.error)cms=b.data.map(function(c){return{id:c.id,s:c.streamer,x:c.body,t:c.created_at,u:c.profiles&&(c.profiles.nick||c.profiles.login),a:c.profiles&&c.profiles.is_admin,m:c.profiles&&c.profiles.is_media,i:c.user_id}});
+ var hh=await sb.from("profiles").select("id,login,nick,avatar_url,twitch,is_media").eq("show_on_home",true).order("is_media",{ascending:false}).not("twitch","is",null);if(!hh.error)home=hh.data;
  mine={};if(me){var m=await sb.from("ratings").select("streamer,stars").eq("user_id",me.id);if(!m.error)m.data.forEach(function(r){mine[r.streamer]=r.stars})}
  paint()}
 async function setUser(s){me=s?s.user:null;login=null;admin=false;myP=null;if(!s)$("#pov").classList.remove("show");
  if(me){var p=await sb.from("profiles").select("*").eq("id",me.id).maybeSingle();if(p.data){myP=p.data;login=p.data.nick||p.data.login;admin=p.data.is_admin}}
  await load()}
-async function vote(id,n,b){if(!login)return openAuth();
+async function vote(id,n,b){if(!login)return openAuth();if(myP&&myP.banned)return toast("Ваш аккаунт заблокирован 🚫");
  var r=await sb.from("ratings").upsert({user_id:me.id,streamer:id,stars:n,updated_at:new Date().toISOString()});
  if(r.error)return toast("Не получилось проголосовать");burst(b);load()}
-async function comment(id,ta){var x=ta.value.trim();if(!login)return openAuth();if(!x)return;if(Date.now()-lastC<5000)return toast("Не так быстро 🙂");lastC=Date.now();
+async function comment(id,ta){var x=ta.value.trim();if(!login)return openAuth();if(myP&&myP.banned)return toast("Ваш аккаунт заблокирован 🚫");if(!x)return;if(Date.now()-lastC<5000)return toast("Не так быстро 🙂");lastC=Date.now();
  var r=await sb.from("comments").insert({user_id:me.id,streamer:id,body:x});if(r.error)return toast("Не получилось отправить");ta.value="";load()}
 function openAuth(){$("#er").textContent="";$("#ov").classList.add("show");$("#lg").focus()}
 function setMode(m){mode=m;$("#tl").className="btn"+(m==="in"?"":" ghost");$("#tr").className="btn"+(m==="reg"?"":" ghost");$("#go").textContent=m==="in"?"Войти":"Создать аккаунт";$("#pw").autocomplete=m==="in"?"current-password":"new-password"}
@@ -185,10 +186,16 @@ $("#pw").onkeydown=function(e){if(e.key==="Enter")auth()};
 function nm(p){return p.nick||p.login}
 function av(p,c){return p.avatar_url?h("img",{class:c,src:p.avatar_url,alt:""}):h("div",{class:c},nm(p)[0].toUpperCase())}
 function ytUrl(v){return "https://www.youtube.com/"+(v[0]==="@"?v:"@"+v)}
+function badge(p){return (p.is_admin?" 👑":"")+(p.is_media?" 🎬":"")}
+function mods(u){if(u.is_admin)return [];return [h("button",{class:"btn ghost sm",onclick:function(){setMedia(u.id,!u.is_media)}},u.is_media?"Снять 🎬":"Дать 🎬 медиа"),h("button",{class:"btn ghost sm",onclick:function(){setBan(u.id,!u.banned)}},u.banned?"Разбанить":"🚫 Бан")]}
+async function setMedia(id,v){var r=await sb.rpc("admin_set_media",{uid:id,v:v});if(r.error)return toast("Не получилось выдать роль");toast(v?"Роль «Медиа» выдана 🎬":"Роль снята");await afterMod()}
+async function setBan(id,v){var reason=null;if(v){reason=window.prompt("Причина бана (можно оставить пустой):","");if(reason===null)return}
+ var r=await sb.rpc("admin_set_ban",{uid:id,v:v,reason:reason||null});if(r.error)return toast("Не получилось: "+(r.error.message||""));toast(v?"Пользователь забанен 🚫":"Разбанен ✅");await afterMod()}
+async function afterMod(){if(pv)await reloadPv();else await load()}
 function closeBtn(){return h("button",{class:"btn ghost",style:"margin-top:18px",onclick:function(){$("#pov").classList.remove("show")}},"Закрыть")}
 function shrink(f,w,hh){return new Promise(function(res,rej){var i=new Image();i.onload=function(){var c=document.createElement("canvas");c.width=w;c.height=hh;var r=Math.max(w/i.width,hh/i.height),sw=w/r,sh=hh/r;c.getContext("2d").drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,0,0,w,hh);c.toBlob(function(b){b?res(b):rej()},"image/jpeg",.86)};i.onerror=rej;i.src=URL.createObjectURL(f)})}
 function drawHome(){var t=$("#homeT"),l=$("#homeL");t.style.display=home.length?"block":"none";
- l.replaceChildren.apply(l,home.map(function(u){return h("div",{class:"hu"},av(u,"ph"),h("b",null,nm(u)),h("a",{href:"https://www.twitch.tv/"+u.twitch,target:"_blank",rel:"noopener"},"twitch.tv/"+u.twitch+" ›"),h("button",{class:"btn ghost sm",onclick:function(){openProfile(u.id)}},"Профиль"))}))}
+ l.replaceChildren.apply(l,home.map(function(u){return h("div",{class:"hu"},av(u,"ph"),h("b",null,nm(u)+(u.is_media?" 🎬":"")),h("a",{href:"https://www.twitch.tv/"+u.twitch,target:"_blank",rel:"noopener"},"twitch.tv/"+u.twitch+" ›"),h("button",{class:"btn ghost sm",onclick:function(){openProfile(u.id)}},"Профиль"))}))}
 async function openProfile(id){if(!sb)return;askH=false;var box=$("#pbox");box.replaceChildren(h("div",{style:"padding:30px"},"Загрузка…"));$("#pov").classList.add("show");
  var r=await sb.from("profiles").select("*").eq("id",id).maybeSingle();
  if(!r.data){box.replaceChildren(h("div",{style:"padding:30px"},"Профиль не найден",closeBtn()));return}
@@ -205,12 +212,13 @@ async function link(k,v){v=ch(v,k);
  if(k==="youtube"&&v[0]!=="@")v="@"+v;var first=k==="twitch"&&!pv.twitch,patch={};patch[k]=v;
  if(await saveP(patch,(k==="twitch"?"Twitch":"YouTube")+" привязан ✅")&&first&&!pv.show_on_home){askH=true;renderProfile()}}
 function unlink(k){var patch={};patch[k]=null;if(k==="twitch")patch.show_on_home=false;saveP(patch,"Отвязано")}
-async function adminBox(B){var r=await sb.from("profiles").select("id,login,nick,avatar_url,twitch,show_on_home",{count:"exact"}).order("created_at",{ascending:false}).limit(200);
+async function adminBox(B){var r=await sb.from("profiles").select("id,login,nick,avatar_url,twitch,show_on_home,is_media,banned,is_admin",{count:"exact"}).order("created_at",{ascending:false}).limit(200);
  B.append(h("h3",null,"👑 Админ: зарегистрировано "+(r.count==null?"?":r.count)));
- (r.data||[]).forEach(function(u){B.append(h("div",{class:"ul"},av(u,"mi"),h("div",{style:"flex:1;min-width:0"},h("b",null,nm(u)),h("div",{class:"muted"},u.login+(u.twitch?" · twitch: "+u.twitch:"")+(u.show_on_home?" · на главной":""))),h("button",{class:"btn ghost sm",onclick:function(){openProfile(u.id)}},"Открыть")))})}
+ (r.data||[]).forEach(function(u){B.append(h("div",{class:"ul"},av(u,"mi"),h("div",{style:"flex:1;min-width:0"},h("b",null,nm(u)),h("div",{class:"muted"},u.login+(u.twitch?" · twitch: "+u.twitch:"")+(u.show_on_home?" · на главной":"")+(u.is_media?" · 🎬 медиа":"")+(u.banned?" · 🚫 бан":""))),h("button",{class:"btn ghost sm",onclick:function(){openProfile(u.id)}},"Открыть"),mods(u)))})}
 async function renderProfile(){var p=pv,own=me&&me.id===p.id,B=h("div",{class:"pb"}),top=[p.banner_url?h("img",{class:"pban",src:p.banner_url,alt:""}):h("div",{class:"pban"}),av(p,"pav")];
- B.append(h("h2",{style:"margin:10px 0 0;font-family:Unbounded,sans-serif;font-size:22px"},nm(p)+(p.is_admin?" 👑":"")));
+ B.append(h("h2",{style:"margin:10px 0 0;font-family:Unbounded,sans-serif;font-size:22px"},nm(p)+badge(p)));
  if(own){
+  if(p.banned)B.append(h("div",{class:"ask"},"🚫 Аккаунт заблокирован"+(p.ban_reason?": "+p.ban_reason:"")));
   B.append(h("div",{class:"rw",style:"margin-top:12px"},h("button",{class:"btn ghost sm",onclick:function(){pick("avatar")}},"Сменить аватар"),h("button",{class:"btn ghost sm",onclick:function(){pick("banner")}},"Сменить баннер")));
   var ni=h("input",{maxlength:"24",value:p.nick||"",placeholder:p.login});
   B.append(h("label",null,"Ник"),h("div",{class:"rw"},ni,h("button",{class:"btn sm",onclick:function(){var v=ni.value.trim();if(v.length<2)return toast("Ник — минимум 2 символа");saveP({nick:v})}},"Сохранить")));
@@ -226,7 +234,7 @@ async function renderProfile(){var p=pv,own=me&&me.id===p.id,B=h("div",{class:"p
   if(p.youtube)L.append(h("a",{class:"btn ghost sm",href:ytUrl(p.youtube),target:"_blank",rel:"noopener"},"YouTube: "+p.youtube));
   if(!p.twitch&&!p.youtube)L.append(h("span",{class:"muted"},"Пользователь пока ничего не привязал"));
   B.append(L);
-  if(admin)B.append(h("p",{class:"muted"},"Логин: "+p.login),p.show_on_home&&h("button",{class:"btn ghost sm",onclick:function(){saveP({show_on_home:false},"Убран с главной")}},"Убрать с главной"))
+  if(admin){B.append(h("p",{class:"muted"},"Логин: "+p.login+(p.banned?" · 🚫 забанен"+(p.ban_reason?": "+p.ban_reason:""):"")));var R2=h("div",{class:"rw"},mods(p));if(p.show_on_home)R2.append(h("button",{class:"btn ghost sm",onclick:function(){saveP({show_on_home:false},"Убран с главной")}},"Убрать с главной"));B.append(R2)}
  }
  B.append(h("div",null,closeBtn()));var bx=$("#pbox");bx.replaceChildren.apply(bx,top.concat([B]))}
 $("#pov").onclick=function(e){if(e.target===this)this.classList.remove("show")};
