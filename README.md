@@ -4,6 +4,4 @@
 
 ## Скриншот сайта
 
-### Главная страница
-
-![Главная страница YMTT](./assets/screenshot-home.webp)
+<img src="./assets/screenshot-home.webp" alt="Главная страница YMTT" width="100%">
