@@ -39,7 +39,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hl:hover img,.hl:focus-visible img,.hl:hover .pl,.hl:focus-visible .pl{transform:scale(1.12) rotate(-5deg)}
 .hl .pl{width:clamp(120px,24vw,170px);height:clamp(120px,24vw,170px);border-radius:50%;border:3px solid var(--c);box-shadow:0 0 34px var(--c);display:grid;place-items:center;background:linear-gradient(135deg,var(--vio),var(--pink));font:900 clamp(44px,9vw,64px) Unbounded,sans-serif;color:#fff;transition:transform .25s}
 .hl b{font-family:Unbounded,sans-serif;font-size:20px}.hl small{color:var(--c);font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:24px;margin-top:30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;margin-top:26px;align-items:start}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+.head{justify-content:center}
 .sc{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;backdrop-filter:blur(8px);box-shadow:0 0 30px -8px var(--c);transition:transform .25s}
 .sc:hover{transform:translateY(-4px) rotate(-.4deg)}
 .head{display:flex;align-items:center;gap:16px}
@@ -104,7 +106,6 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;text-align:center}
   <div class="bar"><span class="pill live"><i></i><span id="tot">LIVE · 0 голосов</span></span><span id="me"></span></div>
  </div>
  <h2 class="ht">Выбери стримера 👇</h2>
- <div class="hero" id="hero"></div>
  <div class="note" id="note" style="display:none"></div>
  <div class="grid" id="grid"></div>
  <h2 class="ht" id="homeT" style="display:none;margin-top:44px">Стримеры из сообщества 🌟</h2>
@@ -136,7 +137,7 @@ function toast(m){var t=$("#tw");t.textContent=m;t.style.display="block";clearTi
 function burst(el){var r=el.getBoundingClientRect();for(var i=0;i<12;i++){var f=h("span",{class:"fx"},["⭐","✨","💜","🎉"][i%4]);f.style.left=r.left+r.width/2+"px";f.style.top=r.top+"px";f.style.setProperty("--dx",(Math.random()*160-80)+"px");f.style.setProperty("--r",(Math.random()*360-180)+"deg");document.body.append(f);setTimeout(function(x){x.remove()},1000,f)}}
 function stats(id){var c=counts[id]||[0,0,0,0,0,0],n=c[1]+c[2]+c[3]+c[4]+c[5];return{c:c,n:n,avg:n?(c[1]+c[2]*2+c[3]*3+c[4]*4+c[5]*5)/n:0}}
 function build(){var g=$("#grid");S.forEach(function(s,i){
- $("#hero").append(h("a",{class:"hl",href:s.page,target:"_blank",rel:"noopener",style:"--c:"+s.c},h("div",{class:"hw",style:"animation-delay:"+i*.7+"s"},(s.img?h("img",{src:s.img,alt:s.name,width:"170",height:"170"}):h("div",{class:"pl"},s.name[0].toUpperCase()))),h("b",null,s.name),h("small",null,"Открыть визитку ›")));
+ var hl=h("a",{class:"hl",href:s.page,target:"_blank",rel:"noopener",style:"--c:"+s.c},h("div",{class:"hw",style:"animation-delay:"+i*.7+"s"},(s.img?h("img",{src:s.img,alt:s.name,width:"170",height:"170"}):h("div",{class:"pl"},s.name[0].toUpperCase()))),h("b",null,s.name),h("small",null,"Открыть визитку ›"));
  var r={};r.avgB=h("b");r.st=h("span",{class:"st"},"★★★★★");r.cnt=h("span",{class:"muted"});
  r.pick=h("div",{class:"pick"});r.pb=[1,2,3,4,5].map(function(n){var b=h("button",{"aria-label":n+" из 5",onclick:function(){vote(s.id,n,b)},onmouseenter:function(){hov[s.id]=n;paint()},onmouseleave:function(){hov[s.id]=0;paint()}},"★");r.pick.append(b);return b});
  r.mine=h("div",{class:"muted"});
@@ -145,10 +146,10 @@ function build(){var g=$("#grid");S.forEach(function(s,i){
  r.send=h("button",{class:"btn",onclick:function(){comment(s.id,r.ta)}},"Отправить");
  r.list=h("div",{class:"cm"});
  var card=h("section",{class:"sc",style:"--c:"+s.c},
-  h("div",{class:"head"},(s.img?h("img",{class:"av",src:s.img,alt:s.name,width:"72",height:"72"}):h("div",{class:"av"},s.name[0].toUpperCase())),h("div",null,h("h2",null,s.name),h("a",{href:s.url,target:"_blank",rel:"noopener"},(s.label||"twitch.tv/"+s.id)+" ›"))),
+  h("div",{class:"head"},h("a",{href:s.url,target:"_blank",rel:"noopener"},(s.label||"twitch.tv/"+s.id)+" ›")),
   h("div",{class:"avg"},r.avgB,r.st,r.cnt),r.pick,r.mine,h("h3",null,"Голоса по звёздам"),r.rows,
   h("h3",null,"Комментарии"),r.ta,h("div",{style:"margin-top:8px"},r.send),r.list);
- cards[s.id]=r;g.append(card)})}
+ cards[s.id]=r;g.append(h("div",{class:"col"},hl,card))})}
 function paint(){var tot=0;S.forEach(function(s){var r=cards[s.id],t=stats(s.id),my=mine[s.id]||0,sh=hov[s.id]||my;tot+=t.n;
  r.avgB.textContent=t.n?t.avg.toFixed(1):"–";r.st.style.setProperty("--p",(t.avg/5*100)+"%");r.cnt.textContent=t.n+" "+(t.n%10===1&&t.n%100!==11?"голос":"голосов");
  r.pb.forEach(function(b,i){b.classList.toggle("on",i<sh)});
